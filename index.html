@@ -78,7 +78,8 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
 #artists{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px}#artists button{text-align:center;min-width:0}
 #artists .art{width:100%;height:auto;aspect-ratio:1;border-radius:50%;margin-bottom:6px}#artists b,#artists span{display:block;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#artists span{color:var(--gray)}
 #playlist.person #plArt{border-radius:50%}
-#library>.bar>div{display:flex;gap:6px;overflow-x:auto}#library>.bar .pill{white-space:nowrap;flex:none}a.lnk{display:flex;gap:12px;align-items:center;flex:1;min-width:0;color:inherit;text-decoration:none}
+#library>.bar>div{display:flex;gap:6px;overflow-x:auto}#library>.bar .pill{white-space:nowrap;flex:none}.sec{color:var(--gray);font-size:13px;margin:14px 0 4px}#ext{max-width:584px;margin:auto;background:#1a1a22;border-radius:16px;padding:8px;box-shadow:0 10px 30px #000a}#ext .bar{margin:0 4px 6px;gap:8px}#extBox iframe{display:block;width:100%;border:0;border-radius:12px}
+.lnk{text-align:left;display:flex;gap:12px;align-items:center;flex:1;min-width:0;color:inherit;text-decoration:none}
 </style>
 </head>
 <body>
@@ -98,7 +99,7 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
   <div id="artistsTab" hidden><div id="artists"></div></div>
   <div id="albumsTab" hidden><div id="albums"></div></div>
   <div id="linksTab" hidden><button class="cta" id="newLink" style="width:100%">Link speichern</button><div id="links"></div></div>
-  <div id="songsTab"><div class="bar"><button class="pill" id="sort"></button><button class="go" id="all" aria-label="Alle abspielen"><svg viewBox="0 0 24 24"><path style="fill:currentColor" d="M8 5l11 7-11 7z"/></svg></button></div><div id="list"></div></div></section>
+  <div id="songsTab"><div class="bar"><button class="pill" id="sort"></button><button class="go" id="all" aria-label="Alle abspielen"><svg viewBox="0 0 24 24"><path style="fill:currentColor" d="M8 5l11 7-11 7z"/></svg></button></div><p class="sec">Auf deinem iPhone gespeichert – spielt in der App</p><div id="list"></div><div id="extList"></div></div></section>
 <section id="playlist" hidden><button class="add" id="back" aria-label="Zurück zur Bibliothek"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div id="plArt" class="art"></div><h1 id="plName"></h1><p id="plCount"></p>
   <div class="bar"><div><button class="pill" id="plAdd">+ Hinzufügen</button> <button class="pill" id="plMix">Mischen</button> <button class="pill" id="plEdit">Bearbeiten</button> <button class="pill" id="plSortBtn">Sortieren</button></div><button class="go" id="plPlay" aria-label="Playlist abspielen"><svg viewBox="0 0 24 24"><path style="fill:currentColor" d="M8 5l11 7-11 7z"/></svg></button></div>
@@ -107,6 +108,7 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
   <input id="eName" aria-label="Name der Playlist"><div id="eList"></div></div>
 <div id="shade" hidden><div id="sheet"></div></div>
 <div id="bottom">
+  <div id="ext" hidden><div class="bar"><div class="txt"><b></b><span></span></div><button class="pill" id="extClose">Schließen</button></div><div id="extBox"></div></div>
   <div id="mini" hidden><div class="art"></div><div class="txt"><b></b><span></span></div><button class="fav" id="mfav" aria-label="Favorit"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.600-8-10.500A4.500 4.500 0 0 1 12 6.800a4.500 4.500 0 0 1 8 2.700C20 15.400 12 20 12 20z"/></svg></button><button id="play" aria-label="Play oder Pause"></button><div id="line"></div></div>
   <nav>
     <button data-view="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</button>
@@ -133,8 +135,8 @@ let songs = [], current = null, context = [], queue = [], url = null, db = null,
 try { recent = JSON.parse(localStorage.getItem('recent')) || []; } catch (e) {}
 $('note').remove();
 
-const title = s => s.tags?.title || s.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ');
-const artist = s => s.tags?.artist || 'Unbekannter Künstler';
+const title = s => s.edit?.title || s.tags?.title || s.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ');
+const artist = s => s.edit?.artist || s.tags?.artist || 'Unbekannter Künstler';
 const hue = s => [...s.name].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360;
 const note = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="white" stroke-opacity=".85" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M43 64V35l24-6v29"/><circle cx="37" cy="64" r="6"/><circle cx="61" cy="58" r="6"/></svg>')}")`;
 const cover = s => s.cover ? `url(${s.cover})` : `${note}, radial-gradient(circle at 25% 15%, hsl(${hue(s)} 95% 68%), transparent 65%), linear-gradient(145deg, hsl(${(hue(s) + 45) % 360} 75% 42%), hsl(${(hue(s) + 100) % 360} 65% 14%))`;
@@ -161,7 +163,7 @@ function save(items) {   // one transaction: all songs are saved, or nothing cha
   return new Promise((ok, no) => {
     const t = db.transaction('songs', 'readwrite');
     items.forEach(s => {
-      const data = { name:s.name, size:s.size, blob:s.blob }, store = t.objectStore('songs');
+      const data = { name:s.name, size:s.size, blob:s.blob, ...(s.edit && { edit:s.edit }) }, store = t.objectStore('songs');
       if (typeof s.id === 'number') store.put({ id:s.id, ...data });
       else { const r = store.add(data); r.onsuccess = () => s.id = r.result; }
     });
@@ -264,7 +266,7 @@ function showInfo() {
   const s = current;
   if (!s) return;
   paintHearts();
-  $('mini').hidden = false;
+  $('mini').hidden = !$('ext').hidden;
   paint($('mini'), s);
   $('name').textContent = title(s);
   $('sub').textContent = failed.has(s) ? 'Dieser Song kann nicht abgespielt werden. Er bleibt in deiner Liste.' : artist(s);
@@ -302,6 +304,7 @@ function start() {
 }
 function select(s) {
   const old = current;
+  if (!$('ext').hidden) { current = null; closeExternal(); }
   current = s; failed.delete(s); pinned = pinned.filter(x => x !== s);
   if (old) refresh(old);
   document.querySelectorAll('.row').forEach(el => el.classList.toggle('current', el.dataset.id === String(s.id)));
@@ -383,6 +386,7 @@ audio.ontimeupdate = () => {
   if (!dragging) { $('seek').value = part * 1000; $('t0').textContent = time(audio.currentTime); }
 };
 audio.onplaying = () => {
+  if (!$('ext').hidden) closeExternal();
   if (counted !== current) {
     counted = current;
     stats[current.name + '|' + current.size] = { c:stat(current).c + 1, t:Date.now() };
@@ -467,6 +471,7 @@ function songMenu(s, list) {
   const items = s.missing ? [] : [[isFav(s) ? 'Aus Lieblingssongs entfernen' : 'Zu Lieblingssongs hinzufügen', () => toggleFav(s)], ...lists.filter(l => !l.fav).map(l => ['Zu „' + l.name + '“ hinzufügen', () => addTo(l, s)]), ['Neue Playlist mit diesem Song', () => newList(s)]];
   if (opened && !opened.group && $('plList').dataset.id === String(opened.id) && !$('playlist').hidden) items.push(['Aus Playlist entfernen', () => setEntries(opened, opened.entries.filter(e => s.missing ? e.id !== s.id : resolve(e) !== s))]);
   if (!s.missing) items.splice(1, 0, ['Als Nächstes abspielen', () => enqueue(s, true)], ['Zur Warteschlange hinzufügen', () => enqueue(s, false)]);
+  if (!s.missing) items.push(['Titel und Künstler ändern', () => editSong(s)]);
   if (!s.missing) items.push(['Aus Bibliothek entfernen', () => askRemove(s)]);
   sheet(s.missing ? plain(s.name) : title(s), items);
 }
@@ -533,7 +538,7 @@ function renderLists() {
   }));
 }
 // artist and album pages: groups are read from the song tags
-const groupKey = { artists:artist, albums:s => s.tags?.album || '' };
+const groupKey = { artists:artist, albums:s => s.edit?.album || s.tags?.album || '' };
 const trackNo = s => parseInt(s.tags?.track, 10) || 999;
 function ownSongs(kind, name) {
   const own = songs.filter(s => groupKey[kind](s) === name);
@@ -687,7 +692,7 @@ async function restore(text) {
   const key = entries => JSON.stringify(entries.map(x => x.name)), fresh = [];
   let more = [];
   try {
-    more = (JSON.parse(text.trim()).links || []).map(l => ({ ...readLink(String(l.url)), title:String(l.title || 'Link'), artist:String(l.artist || ''), art:/^https:/.test(l.art) ? l.art : '' }))
+    more = (JSON.parse(text.trim()).links || []).map(l => ({ ...readLink(String(l.url)), title:String(l.title || 'Link'), artist:String(l.artist || ''), art:/^https:/.test(l.art) ? l.art : '', videoId:/^\d+$/.test(l.videoId) ? l.videoId : '' }))
       .filter(l => l.url && !links.some(x => x.key === l.key));
     for (const l of more) { l.id = await linkStore(st => st.add(l)); links.push(l); }
   } catch (err) { say('Links aus der Sicherung ließen sich nicht speichern.'); }
@@ -760,24 +765,74 @@ $('newLink').onclick = () => form('Link einfügen', [['https://…', '']], 'Weit
   say('Suche Titel…');
   const info = await lookUp(link);
   say('');
-  editLink({ ...link, title:info.title || '', artist:info.author_name || '', art:/^https:/.test(info.thumbnail_url) ? info.thumbnail_url : '' });
+  editLink({ ...link, title:info.title || '', artist:info.author_name || '', art:/^https:/.test(info.thumbnail_url) ? info.thumbnail_url : '', videoId:info.embed_product_id || '' });
 });
+function editSong(s) {
+  form('Song bearbeiten', [['Titel', title(s)], ['Künstler', s.edit?.artist || s.tags?.artist || ''], ['Album', groupKey.albums(s)]], 'Speichern', async (name, by, album) => {
+    const edit = { title:name, artist:by, album };
+    if (typeof s.id !== 'number') return say('Dieser Song ist nicht gespeichert.');
+    try {
+      await new Promise((ok, no) => {
+        const t = db.transaction('songs', 'readwrite'), st = t.objectStore('songs');
+        st.get(s.id).onsuccess = e => { if (e.target.result) st.put({ ...e.target.result, edit }); };
+        t.oncomplete = ok; t.onabort = () => no(t.error);
+      });
+    } catch (e) { return say('Speichern ging nicht.'); }
+    s.edit = edit; refresh(s); render(); say('Gespeichert.');
+  });
+}
+// only the platforms' own official players; they stream from the platform, nothing is copied
+function embedFor(l) {
+  let u; try { u = new URL(l.url); } catch (e) { return null; }
+  const path = u.pathname;
+  let m;
+  if (l.platform === 'Spotify' && (m = path.match(/\/(track|album|playlist|episode)\/(\w+)/))) return { src:`https://open.spotify.com/embed/${m[1]}/${m[2]}`, h:152, note:'Auf dem iPhone meist nur 30 Sekunden Vorschau' };
+  if (l.platform.startsWith('YouTube')) {
+    const id = u.hostname === 'youtu.be' ? path.slice(1) : u.searchParams.get('v') || path.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
+    return /^[\w-]{6,}$/.test(id) ? { src:`https://www.youtube.com/embed/${id}?playsinline=1`, h:200, note:'Stoppt, wenn du das iPhone sperrst' } : null;
+  }
+  if (l.platform === 'Apple Music') return { src:'https://embed.music.apple.com' + path + u.search, h:175, note:'Ohne Anmeldung nur Vorschau' };
+  if (l.platform === 'SoundCloud') return { src:'https://w.soundcloud.com/player/?url=' + encodeURIComponent(l.url), h:166, note:'SoundCloud-Player' };
+  if (l.platform === 'TikTok' && (m = l.videoId || path.match(/\/video\/(\d+)/)?.[1]) && /^\d+$/.test(m)) return { src:'https://www.tiktok.com/player/v1/' + m, h:360, note:'TikTok-Player' };
+  if (l.platform === 'Deezer' && (m = path.match(/\/track\/(\d+)/))) return { src:'https://widget.deezer.com/widget/dark/track/' + m[1], h:150, note:'Ohne Anmeldung nur Vorschau' };
+  return null;
+}
+function closeExternal() {
+  $('ext').hidden = true; $('extBox').replaceChildren(); document.body.style.paddingBottom = '';
+  $('mini').hidden = !current;
+}
+function playExternal(l) {
+  const e = embedFor(l);
+  if (!e) return say('Hier nicht abspielbar: Für diesen Link gibt es keinen erlaubten Player. Er bleibt gespeichert.');
+  audio.pause();
+  const f = document.createElement('iframe');
+  f.title = l.title; f.height = e.h; f.allow = 'autoplay; encrypted-media; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = e.src;
+  $('extBox').replaceChildren(f);
+  $('ext').querySelector('b').textContent = l.title; $('ext').querySelector('span').textContent = e.note;
+  $('mini').hidden = true; $('ext').hidden = false; document.body.style.paddingBottom = e.h + 190 + 'px';
+}
+$('extClose').onclick = closeExternal;
 function linkRow(l) {
   const r = document.createElement('div');
   r.className = 'row';
-  r.innerHTML = '<a class="lnk" target="_blank" rel="noopener"><div class="art"></div><div class="txt"><b></b><span></span></div></a><button class="more" aria-label="Mehr"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" style="stroke-width:3.5"/></svg></button>';
-  r.querySelector('a').href = l.url;
+  r.innerHTML = '<button class="lnk"><div class="art"></div><div class="txt"><b></b><span></span></div></button><button class="more" aria-label="Mehr"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" style="stroke-width:3.5"/></svg></button>';
+  r.querySelector('.lnk').onclick = () => playExternal(l);
   r.querySelector('.art').style.backgroundImage = l.art ? `url(${JSON.stringify(l.art)})` : cover({ name:l.key });
   r.querySelector('b').textContent = l.title;
-  r.querySelector('span').textContent = (l.artist ? l.artist + ' · ' : '') + 'Öffnet in ' + (l.platform === 'Webseite' ? 'Safari' : l.platform);
-  r.querySelector('.more').onclick = () => sheet(l.title, [['Titel und Künstler ändern', () => editLink(l)],
+  r.querySelector('span').textContent = (l.artist ? l.artist + ' · ' : '') + (embedFor(l) ? 'Extern: ' + l.platform + '-Player' : 'Nur Link, hier nicht abspielbar');
+  r.querySelector('.more').onclick = () => sheet(l.title, [['Titel und Künstler ändern', () => editLink(l)], ['In ' + (l.platform === 'Webseite' ? 'Safari' : l.platform) + ' öffnen', () => window.open(l.url, '_blank', 'noopener')],
     ['Link entfernen', () => sheet('Diesen Link entfernen?', [['Ja, entfernen', async () => {
       try { await linkStore(st => st.delete(l.id)); } catch (e) { return say('Entfernen ging nicht.'); }
       links = links.filter(x => x !== l); renderLinks(); search();
     }], ['Abbrechen', () => {}]])]]);
   return r;
 }
-function renderLinks() { $('links').replaceChildren(...[...links].reverse().map(linkRow)); }
+function renderLinks() {
+  const newest = [...links].reverse();
+  $('links').replaceChildren(...newest.map(linkRow));
+  const head = document.createElement('p'); head.className = 'sec'; head.textContent = 'Von anderen Plattformen (nicht auf dem iPhone gespeichert)';
+  $('extList').replaceChildren(...(links.length ? [head, ...newest.map(linkRow)] : []));
+}
 function loadLinks() {
   return new Promise((ok, no) => {
     const r = indexedDB.open('my-music-links', 1);
