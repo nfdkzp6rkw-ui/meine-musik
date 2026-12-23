@@ -74,6 +74,10 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
 .ctl #repeat.on{color:var(--green)}#repeat text{font:700 9px -apple-system,sans-serif;fill:currentColor;stroke:none}
 #qbtn{margin-top:20px}.qrow{display:flex;gap:12px;align-items:center;padding:6px 0}.qrow.now b{color:var(--green)}#sheet .qrow button{width:auto;padding:8px 6px}#sheet .qrow .txt{flex:1;text-align:left}
 #plq{width:100%;border:0;border-radius:12px;padding:11px 14px;margin-bottom:12px;font:inherit;font-size:16px;background:#ffffff17;color:#fff}
+#albums{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px}#albums button{text-align:left;min-width:0}#albums .art{width:100%;height:auto;aspect-ratio:1;margin-bottom:6px}#albums b,#albums span{display:block;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#albums span{color:var(--gray)}
+#artists{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px}#artists button{text-align:center;min-width:0}
+#artists .art{width:100%;height:auto;aspect-ratio:1;border-radius:50%;margin-bottom:6px}#artists b,#artists span{display:block;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#artists span{color:var(--gray)}
+#playlist.person #plArt{border-radius:50%}
 </style>
 </head>
 <body>
@@ -87,9 +91,11 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
   <h2>Zuletzt hinzugefügt</h2><div class="carousel" id="added"></div></div></section>
 <section id="search" hidden><h1>Suche</h1><input id="q" type="search" placeholder="Was möchtest du hören?"><div id="results"></div></section>
 <section id="library" hidden><div class="head"><h1>Bibliothek</h1><label class="add" for="files" aria-label="Songs hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></label></div>
-  <div class="bar"><div><button class="pill tab on" data-tab="songs">Songs</button> <button class="pill tab" data-tab="lists">Playlists</button></div></div>
+  <div class="bar"><div><button class="pill tab on" data-tab="songs">Songs</button> <button class="pill tab" data-tab="lists">Playlists</button> <button class="pill tab" data-tab="artists">Künstler</button> <button class="pill tab" data-tab="albums">Alben</button></div></div>
   <div id="listsTab" hidden><button class="cta" id="newList" style="width:100%">Neue Playlist</button><div id="lists"></div>
     <div id="backup"><button class="pill" id="bSave">Sicherung speichern</button><label class="pill" for="bFile">Sicherung laden</label><button class="pill" id="bPaste">Text einfügen</button><input id="bFile" type="file" accept=".json,application/json"><br>Gesichert werden deine Playlists, nicht die Musikdateien. Behalte die Originale in „Dateien“.</div></div>
+  <div id="artistsTab" hidden><div id="artists"></div></div>
+  <div id="albumsTab" hidden><div id="albums"></div></div>
   <div id="songsTab"><div class="bar"><button class="pill" id="sort"></button><button class="go" id="all" aria-label="Alle abspielen"><svg viewBox="0 0 24 24"><path style="fill:currentColor" d="M8 5l11 7-11 7z"/></svg></button></div><div id="list"></div></div></section>
 <section id="playlist" hidden><button class="add" id="back" aria-label="Zurück zur Bibliothek"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div id="plArt" class="art"></div><h1 id="plName"></h1><p id="plCount"></p>
@@ -211,7 +217,7 @@ function render() {
   $('count').textContent = songs.length + (songs.length === 1 ? ' Song' : ' Songs');
   const h = new Date().getHours();
   $('hello').textContent = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend';
-  showRecent(); search(); renderLists(); renderPlaylist(); paintHearts();
+  showRecent(); search(); renderLists(); renderGroups('artists'); renderGroups('albums'); renderPlaylist(); paintHearts();
 }
 function refresh(s) {
   document.querySelectorAll(`.row[data-id="${s.id}"]`).forEach(el => paint(el, s));
@@ -456,7 +462,7 @@ function newList(song) {
 }
 function songMenu(s, list) {
   const items = s.missing ? [] : [[isFav(s) ? 'Aus Lieblingssongs entfernen' : 'Zu Lieblingssongs hinzufügen', () => toggleFav(s)], ...lists.filter(l => !l.fav).map(l => ['Zu „' + l.name + '“ hinzufügen', () => addTo(l, s)]), ['Neue Playlist mit diesem Song', () => newList(s)]];
-  if (opened && $('plList').dataset.id === String(opened.id) && !$('playlist').hidden) items.push(['Aus Playlist entfernen', () => setEntries(opened, opened.entries.filter(e => s.missing ? e.id !== s.id : resolve(e) !== s))]);
+  if (opened && !opened.group && $('plList').dataset.id === String(opened.id) && !$('playlist').hidden) items.push(['Aus Playlist entfernen', () => setEntries(opened, opened.entries.filter(e => s.missing ? e.id !== s.id : resolve(e) !== s))]);
   if (!s.missing) items.splice(1, 0, ['Als Nächstes abspielen', () => enqueue(s, true)], ['Zur Warteschlange hinzufügen', () => enqueue(s, false)]);
   if (!s.missing) items.push(['Aus Bibliothek entfernen', () => askRemove(s)]);
   sheet(s.missing ? plain(s.name) : title(s), items);
@@ -523,13 +529,40 @@ function renderLists() {
     return b;
   }));
 }
+// artist and album pages: groups are read from the song tags
+const groupKey = { artists:artist, albums:s => s.tags?.album || '' };
+const trackNo = s => parseInt(s.tags?.track, 10) || 999;
+function ownSongs(kind, name) {
+  const own = songs.filter(s => groupKey[kind](s) === name);
+  return kind === 'albums' ? own.sort((a, b) => trackNo(a) - trackNo(b)) : own;
+}
+function renderGroups(kind) {
+  const names = [...new Set(songs.map(groupKey[kind]))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de'));
+  $(kind).replaceChildren(...names.map(name => {
+    const own = ownSongs(kind, name), b = document.createElement('button');
+    b.innerHTML = '<div class="art"></div><b></b><span></span>';
+    b.querySelector('.art').style.backgroundImage = cover(own.find(s => s.cover) || own[0]);
+    b.querySelector('b').textContent = name;
+    b.querySelector('span').textContent = kind === 'artists' ? many(own.length) : new Set(own.map(artist)).size > 1 ? 'Verschiedene Künstler' : artist(own[0]);
+    b.onclick = () => {
+      opened = { group:kind, name, id:kind + ':' + name, entries:[] };
+      plSort = 'added'; $('plq').value = ''; $('library').hidden = true; $('playlist').hidden = false; renderPlaylist(); scrollTo(0, 0);
+    };
+    return b;
+  }));
+  if (!names.length && songs.length) $(kind).textContent = kind === 'albums' ? 'Deine Songs enthalten keine Albumangaben.' : '';
+}
 function renderPlaylist() {
   if (!opened) return;
+  const person = !!opened.group;
+  if (person) opened.entries = ownSongs(opened.group, opened.name).map(s => ({ id:s.id, name:s.name, size:s.size }));
+  $('playlist').classList.toggle('person', opened.group === 'artists');
+  $('plAdd').hidden = $('plEdit').hidden = person;
   const all = inList(opened), here = all.filter(s => !s.missing);
   $('plArt').style.backgroundImage = opened.fav ? heartArt : cover(all[0] || opened);
-  $('plDelete').hidden = !!opened.fav;
+  $('plDelete').hidden = !!opened.fav || person;
   $('plName').textContent = opened.name;
-  $('plCount').textContent = all.length ? many(all.length) : 'Noch leer. Tippe auf „+ Hinzufügen“.';
+  $('plCount').textContent = all.length ? many(all.length) : person ? 'Keine Songs mehr.' : 'Noch leer. Tippe auf „+ Hinzufügen“.';
   $('plList').dataset.id = opened.id;
   const view = sorted(all, plSort), order = view.filter(s => !s.missing);
   $('plSortBtn').textContent = plSort === 'added' ? 'Sortieren' : '↑↓ ' + SORTS[plSort];
@@ -546,7 +579,7 @@ function renderPlaylist() {
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-  $('songsTab').hidden = t.dataset.tab !== 'songs'; $('listsTab').hidden = !$('songsTab').hidden;
+  ['songs','lists','artists','albums'].forEach(n => $(n + 'Tab').hidden = t.dataset.tab !== n);
 });
 $('mfav').onclick = e => { e.stopPropagation(); toggleFav(current); };
 $('ffav').onclick = () => toggleFav(current);
