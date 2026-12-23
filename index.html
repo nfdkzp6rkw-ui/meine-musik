@@ -78,6 +78,7 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
 #artists{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px}#artists button{text-align:center;min-width:0}
 #artists .art{width:100%;height:auto;aspect-ratio:1;border-radius:50%;margin-bottom:6px}#artists b,#artists span{display:block;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#artists span{color:var(--gray)}
 #playlist.person #plArt{border-radius:50%}
+#library>.bar>div{display:flex;gap:6px;overflow-x:auto}#library>.bar .pill{white-space:nowrap;flex:none}a.lnk{display:flex;gap:12px;align-items:center;flex:1;min-width:0;color:inherit;text-decoration:none}
 </style>
 </head>
 <body>
@@ -91,11 +92,12 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
   <h2>Zuletzt hinzugefügt</h2><div class="carousel" id="added"></div></div></section>
 <section id="search" hidden><h1>Suche</h1><input id="q" type="search" placeholder="Was möchtest du hören?"><div id="results"></div></section>
 <section id="library" hidden><div class="head"><h1>Bibliothek</h1><label class="add" for="files" aria-label="Songs hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></label></div>
-  <div class="bar"><div><button class="pill tab on" data-tab="songs">Songs</button> <button class="pill tab" data-tab="lists">Playlists</button> <button class="pill tab" data-tab="artists">Künstler</button> <button class="pill tab" data-tab="albums">Alben</button></div></div>
+  <div class="bar"><div><button class="pill tab on" data-tab="songs">Songs</button> <button class="pill tab" data-tab="lists">Playlists</button> <button class="pill tab" data-tab="artists">Künstler</button> <button class="pill tab" data-tab="albums">Alben</button> <button class="pill tab" data-tab="links">Links</button></div></div>
   <div id="listsTab" hidden><button class="cta" id="newList" style="width:100%">Neue Playlist</button><div id="lists"></div>
     <div id="backup"><button class="pill" id="bSave">Sicherung speichern</button><label class="pill" for="bFile">Sicherung laden</label><button class="pill" id="bPaste">Text einfügen</button><input id="bFile" type="file" accept=".json,application/json"><br>Gesichert werden deine Playlists, nicht die Musikdateien. Behalte die Originale in „Dateien“.</div></div>
   <div id="artistsTab" hidden><div id="artists"></div></div>
   <div id="albumsTab" hidden><div id="albums"></div></div>
+  <div id="linksTab" hidden><button class="cta" id="newLink" style="width:100%">Link speichern</button><div id="links"></div></div>
   <div id="songsTab"><div class="bar"><button class="pill" id="sort"></button><button class="go" id="all" aria-label="Alle abspielen"><svg viewBox="0 0 24 24"><path style="fill:currentColor" d="M8 5l11 7-11 7z"/></svg></button></div><div id="list"></div></div></section>
 <section id="playlist" hidden><button class="add" id="back" aria-label="Zurück zur Bibliothek"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div id="plArt" class="art"></div><h1 id="plName"></h1><p id="plCount"></p>
@@ -189,6 +191,7 @@ const fill = (id, list) => $(id).replaceChildren(...list.map(s => row(s, list)))
 function search() {
   const q = $('q').value.trim().toLowerCase();
   fill('results', q ? songs.filter(s => (title(s) + ' ' + artist(s)).toLowerCase().includes(q)) : []);
+  if (q) $('results').append(...links.filter(l => (l.title + ' ' + l.artist + ' ' + l.platform).toLowerCase().includes(q)).map(linkRow));
   if (q && !$('results').children.length) $('results').textContent = 'Keine passenden Songs.';
 }
 function showRecent() {
@@ -579,7 +582,7 @@ function renderPlaylist() {
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-  ['songs','lists','artists','albums'].forEach(n => $(n + 'Tab').hidden = t.dataset.tab !== n);
+  ['songs','lists','artists','albums','links'].forEach(n => $(n + 'Tab').hidden = t.dataset.tab !== n);
 });
 $('mfav').onclick = e => { e.stopPropagation(); toggleFav(current); };
 $('ffav').onclick = () => toggleFav(current);
@@ -641,8 +644,8 @@ $('shade').onclick = e => { if (e.target === $('shade')) $('shade').hidden = tru
 let downloads = null;
 window.claude?.use('downloads').then(d => downloads = d);
 $('bSave').onclick = async () => {
-  if (!lists.length) return say('Noch keine Playlists zum Sichern.');
-  const data = JSON.stringify({ app:'my-music', version:1, playlists:lists.map(l => ({ name:l.name, fav:l.fav, entries:l.entries.map(e => ({ name:e.name, size:resolve(e)?.size ?? e.size })) })) });
+  if (!lists.length && !links.length) return say('Noch nichts zum Sichern.');
+  const data = JSON.stringify({ app:'my-music', version:1, links:links.map(({ id, ...l }) => l), playlists:lists.map(l => ({ name:l.name, fav:l.fav, entries:l.entries.map(e => ({ name:e.name, size:resolve(e)?.size ?? e.size })) })) });
   const filename = 'meine-playlists-' + new Date().toISOString().slice(0, 10) + '.json';
   try {
     downloads ||= await window.claude?.use('downloads');
@@ -682,6 +685,13 @@ async function restore(text) {
     found = data.playlists;
   } catch (err) { return say('Das ist keine gültige Sicherung. Nichts wurde geändert.'); }
   const key = entries => JSON.stringify(entries.map(x => x.name)), fresh = [];
+  let more = [];
+  try {
+    more = (JSON.parse(text.trim()).links || []).map(l => ({ ...readLink(String(l.url)), title:String(l.title || 'Link'), artist:String(l.artist || ''), art:/^https:/.test(l.art) ? l.art : '' }))
+      .filter(l => l.url && !links.some(x => x.key === l.key));
+    for (const l of more) { l.id = await linkStore(st => st.add(l)); links.push(l); }
+  } catch (err) { say('Links aus der Sicherung ließen sich nicht speichern.'); }
+  if (more.length) renderLinks();
   let added = 0;
   for (const p of found) {   // existing playlists are never overwritten or removed
     const mine = p.fav && favList();
@@ -695,10 +705,86 @@ async function restore(text) {
     fresh.push({ fav:p.fav, name:lists.some(l => l.name === p.name) ? copy : p.name,
       entries:p.entries.map(x => ({ id:resolve(x)?.id ?? 'm:' + x.name + '|' + x.size, name:x.name, size:x.size })) });
   }
-  if (!fresh.length) return say(added ? added + (added === 1 ? ' Lieblingssong' : ' Lieblingssongs') + ' ergänzt.' : 'Alles aus der Sicherung ist schon da.');
+  if (!fresh.length) return say(more.length ? more.length + ' Link(s) geladen.' : added ? added + (added === 1 ? ' Lieblingssong' : ' Lieblingssongs') + ' ergänzt.' : 'Alles aus der Sicherung ist schon da.');
   try { await store(st => fresh.map(l => { const r = st.add(l); r.onsuccess = () => l.id = r.result; return r; }).pop()); }
   catch (err) { return notSaved(); }
   lists.push(...fresh); render(); say(fresh.length === 1 ? '1 Playlist geladen.' : fresh.length + ' Playlists geladen.');
+}
+let links = [], kdb = null;
+const PLATFORMS = [['music\\.youtube\\.com','YouTube Music'], ['(youtube\\.com|youtu\\.be)','YouTube'], ['(spotify\\.com|spotify\\.link)','Spotify'], ['music\\.apple\\.com','Apple Music'], ['tiktok\\.com','TikTok'], ['soundcloud\\.com','SoundCloud'], ['(deezer\\.com|deezer\\.page\\.link)','Deezer'], ['music\\.amazon\\.[a-z.]+','Amazon Music']];
+function readLink(text) {
+  const found = text.match(/https?:\/\/\S+/i);
+  if (!found) return null;
+  try {
+    const u = new URL(found[0]), url = u.href;
+    const platform = PLATFORMS.find(([host]) => new RegExp('(^|\\.)' + host + '$').test(u.hostname))?.[1] || 'Webseite';
+    u.hash = ''; ['si','feature','igsh'].concat([...u.searchParams.keys()].filter(k => k.startsWith('utm_'))).forEach(k => u.searchParams.delete(k));
+    return { url, key:u.href, platform };
+  } catch (e) { return null; }
+}
+async function lookUp(link) {   // public title services, no account needed; if one fails the person types the title
+  const enc = encodeURIComponent(link.url.replace('//music.youtube.com', '//www.youtube.com'));
+  const api = { YouTube:'https://www.youtube.com/oembed?format=json&url=', 'YouTube Music':'https://www.youtube.com/oembed?format=json&url=',
+    Spotify:'https://open.spotify.com/oembed?url=', SoundCloud:'https://soundcloud.com/oembed?format=json&url=', TikTok:'https://www.tiktok.com/oembed?url=' }[link.platform];
+  if (!api) return {};
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
+  try { const r = await fetch(api + enc, { signal:stop.signal }); return r.ok ? await r.json() : {}; }
+  catch (e) { return {}; }
+  finally { clearTimeout(timer); }
+}
+function linkStore(action) {
+  return new Promise((ok, no) => {
+    if (!kdb) return no();
+    const t = kdb.transaction('links', 'readwrite'), r = action(t.objectStore('links'));
+    t.oncomplete = () => ok(r.result); t.onabort = () => no(t.error);
+  });
+}
+function form(heading, fields, label, run) {
+  sheet(heading, []);
+  const inputs = fields.map(([hint, value]) => { const i = document.createElement('input'); i.placeholder = i.ariaLabel = hint; i.value = value; i.style.marginBottom = '8px'; return i; });
+  const ok = document.createElement('button'); ok.textContent = label;
+  ok.onclick = () => { $('shade').hidden = true; run(...inputs.map(i => i.value.trim())); };
+  $('sheet').append(...inputs, ok);
+}
+function editLink(link) {
+  form(link.platform + ': Angaben prüfen', [['Titel', link.title], ['Künstler', link.artist]], 'Speichern', async (name, by) => {
+    const next = { ...link, title:name || link.platform + '-Link', artist:by };
+    try { next.id = await linkStore(st => st.put(next)); } catch (e) { return say('Speichern ging nicht.'); }
+    links = [...links.filter(x => x.id !== next.id), next]; renderLinks(); search(); say('Link gespeichert.');
+  });
+}
+$('newLink').onclick = () => form('Link einfügen', [['https://…', '']], 'Weiter', async text => {
+  const link = readLink(text);
+  if (!link) return say('Das ist kein Link.');
+  if (links.some(x => x.key === link.key)) return say('Dieser Link ist schon gespeichert.');
+  say('Suche Titel…');
+  const info = await lookUp(link);
+  say('');
+  editLink({ ...link, title:info.title || '', artist:info.author_name || '', art:/^https:/.test(info.thumbnail_url) ? info.thumbnail_url : '' });
+});
+function linkRow(l) {
+  const r = document.createElement('div');
+  r.className = 'row';
+  r.innerHTML = '<a class="lnk" target="_blank" rel="noopener"><div class="art"></div><div class="txt"><b></b><span></span></div></a><button class="more" aria-label="Mehr"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" style="stroke-width:3.5"/></svg></button>';
+  r.querySelector('a').href = l.url;
+  r.querySelector('.art').style.backgroundImage = l.art ? `url(${JSON.stringify(l.art)})` : cover({ name:l.key });
+  r.querySelector('b').textContent = l.title;
+  r.querySelector('span').textContent = (l.artist ? l.artist + ' · ' : '') + 'Öffnet in ' + (l.platform === 'Webseite' ? 'Safari' : l.platform);
+  r.querySelector('.more').onclick = () => sheet(l.title, [['Titel und Künstler ändern', () => editLink(l)],
+    ['Link entfernen', () => sheet('Diesen Link entfernen?', [['Ja, entfernen', async () => {
+      try { await linkStore(st => st.delete(l.id)); } catch (e) { return say('Entfernen ging nicht.'); }
+      links = links.filter(x => x !== l); renderLinks(); search();
+    }], ['Abbrechen', () => {}]])]]);
+  return r;
+}
+function renderLinks() { $('links').replaceChildren(...[...links].reverse().map(linkRow)); }
+function loadLinks() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('my-music-links', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('links', { keyPath:'id', autoIncrement:true });
+    r.onerror = () => no(r.error);
+    r.onsuccess = () => { kdb = r.result; const q = kdb.transaction('links').objectStore('links').getAll(); q.onsuccess = () => { links = q.result; ok(); }; q.onerror = () => no(q.error); };
+  });
 }
 function loadLists() {
   return new Promise((ok, no) => {
@@ -710,6 +796,7 @@ function loadLists() {
 }
 
 (async () => {
+  try { await loadLinks(); renderLinks(); } catch (e) { say('Gespeicherte Links lassen sich gerade nicht öffnen.'); }
   try { await loadLists(); } catch (e) { say('Playlists lassen sich gerade nicht öffnen. Nichts wurde gelöscht.'); }
   $('files').disabled = true;
   try { db = await openDb(); songs = await readAll(); songs.forEach(s => s.blob = new Blob([s.blob], { type:mime(s.name) || s.blob.type })); navigator.storage?.persist?.(); }
