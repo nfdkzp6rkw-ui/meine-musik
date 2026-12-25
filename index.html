@@ -81,6 +81,15 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
 #library>.bar>div{display:flex;gap:6px;overflow-x:auto}#library>.bar .pill{white-space:nowrap;flex:none}.sec{color:var(--gray);font-size:13px;margin:14px 0 4px}#ext{max-width:584px;margin:auto;background:#1a1a22;border-radius:16px;padding:8px;box-shadow:0 10px 30px #000a}#ext .bar{margin:0 4px 6px;gap:8px}#extBox iframe{display:block;width:100%;border:0;border-radius:12px}
 .lnk{text-align:left;display:flex;gap:12px;align-items:center;flex:1;min-width:0;color:inherit;text-decoration:none}
 #ytGo{margin:8px 0;background:var(--green);color:#062b14;font-weight:700}#ytFoot{color:var(--gray);font-size:12px;margin-top:20px}#ytFoot a{color:#fff}
+.shead{display:flex;gap:12px;align-items:center;margin-bottom:14px}#me{width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,#6a3df5,#2ee06f);display:grid;place-items:center}
+.field{display:flex;align-items:center;gap:10px;background:#fff;color:#111;border-radius:14px;padding:0 12px}.field #q{flex:1;min-width:0;background:none;margin:0;padding:13px 0;outline:0}#q::-webkit-search-cancel-button{display:none}
+.pills{display:flex;gap:8px;overflow-x:auto;margin:10px 0}.pills .pill{flex:none;white-space:nowrap;border:1px solid #ffffff22}.pills .pill.on{background:#fff;color:#111;font-weight:700}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tile{aspect-ratio:1;border-radius:14px;padding:9px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:800;overflow:hidden}
+.prov{aspect-ratio:1;border-radius:16px;border:1px solid var(--c);background:linear-gradient(165deg,color-mix(in srgb,var(--c) 45%,#111),#14141b 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px;font-size:12px;font-weight:600;text-align:center}
+.best{display:flex;gap:12px;align-items:center;width:100%;background:var(--card);border-radius:16px;padding:12px;text-align:left;cursor:pointer}.best .art{width:72px;height:72px}.white{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#111;flex:none}.round{border-radius:50%}
+#mini{gap:8px}#mini .fav{padding:3px}#play{width:40px;height:40px;flex:none}
+#imp{position:fixed;inset:0;z-index:1;overflow:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 16px 190px}#bottom{z-index:1}
+#imp .prov{width:55%;margin:14px auto;font-size:15px}#imp input{width:100%;border:1px solid #ffffff22;border-radius:14px;padding:14px;background:var(--card);color:#fff;font:inherit;font-size:16px}#imp li{margin:8px 0}#imp .cta{width:100%;background:var(--c);color:#fff}
 </style>
 </head>
 <body>
@@ -92,9 +101,13 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
   <div id="filled"><div class="grid" id="recent"></div>
   <button id="mix"><span><b>Alles mischen</b><span id="count"></span></span><span class="go"><svg viewBox="0 0 24 24"><path style="fill:currentColor" d="M8 5l11 7-11 7z"/></svg></span></button>
   <h2>Zuletzt hinzugefügt</h2><div class="carousel" id="added"></div></div></section>
-<section id="search" hidden><h1>Suche</h1><input id="q" type="search" placeholder="Was möchtest du hören?"><div id="results"></div>
-  <button class="pill" id="ytGo">Auf YouTube suchen</button><div id="ytResults"></div>
-  <div id="ytFoot">Die Suche nutzt YouTube. Es gelten die <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube-Nutzungsbedingungen</a> und die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google-Datenschutzerklärung</a>.<br><button class="pill" id="ytKeyBtn">YouTube-Schlüssel</button></div></section>
+<section id="search" hidden><div class="shead"><div id="me"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM5 20c1-4 13-4 14 0"/></svg></div><h1>Suche</h1></div>
+  <div class="field"><svg viewBox="0 0 24 24"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="Was möchtest du hören?"><button id="qx" aria-label="Suche löschen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="pills"><button class="pill on" data-src="mine">Meine Musik</button><button class="pill" data-src="yt">▶ YouTube</button></div>
+  <div id="shome"><h2>Playlist importieren</h2><div class="g3" id="provs"></div><h2>Kategorien</h2><div class="g3" id="cats"></div></div>
+  <div id="sres" hidden><div class="pills"><button class="pill" data-f="top">Top</button><button class="pill" data-f="songs">Songs</button><button class="pill" data-f="lists">Playlists</button><button class="pill" data-f="artists">Künstler</button></div>
+    <div id="results"></div><button class="pill" id="more" hidden>Mehr laden</button></div>
+  <div id="ytFoot" hidden>Die Suche nutzt YouTube. Es gelten die <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube-Nutzungsbedingungen</a> und die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google-Datenschutzerklärung</a>.<br><button class="pill" id="ytKeyBtn">YouTube-Schlüssel</button></div></section>
 <section id="library" hidden><div class="head"><h1>Bibliothek</h1><label class="add" for="files" aria-label="Songs hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></label></div>
   <div class="bar"><div><button class="pill tab on" data-tab="songs">Songs</button> <button class="pill tab" data-tab="lists">Playlists</button> <button class="pill tab" data-tab="artists">Künstler</button> <button class="pill tab" data-tab="albums">Alben</button> <button class="pill tab" data-tab="links">Links</button></div></div>
   <div id="listsTab" hidden><button class="cta" id="newList" style="width:100%">Neue Playlist</button><div id="lists"></div>
@@ -110,9 +123,10 @@ body:has(#full:not([hidden])) #msg{bottom:auto;top:calc(12px + env(safe-area-ins
 <div id="edit" hidden><div class="bar"><button class="pill" id="eCancel">Abbrechen</button><b>Playlist bearbeiten</b><button class="pill" id="eSave">Speichern</button></div>
   <input id="eName" aria-label="Name der Playlist"><div id="eList"></div></div>
 <div id="shade" hidden><div id="sheet"></div></div>
+<div id="imp" hidden></div>
 <div id="bottom">
   <div id="ext" hidden><div class="bar"><div class="txt"><b></b><span></span></div><button class="pill" id="extClose">Schließen</button></div><div id="extBox"></div></div>
-  <div id="mini" hidden><div class="art"></div><div class="txt"><b></b><span></span></div><button class="fav" id="mfav" aria-label="Favorit"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.600-8-10.500A4.500 4.500 0 0 1 12 6.800a4.500 4.500 0 0 1 8 2.700C20 15.400 12 20 12 20z"/></svg></button><button id="play" aria-label="Play oder Pause"></button><div id="line"></div></div>
+  <div id="mini" hidden><div class="art"></div><div class="txt"><b></b><span></span></div><button class="fav" id="mfav" aria-label="Favorit"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.600-8-10.500A4.500 4.500 0 0 1 12 6.800a4.500 4.500 0 0 1 8 2.700C20 15.400 12 20 12 20z"/></svg></button><button id="play" aria-label="Play oder Pause"></button><button class="fav" id="mcast" aria-label="Ausgabegerät"><svg viewBox="0 0 24 24"><path d="M5 17H3V4h18v13h-2M12 15l5 6H7z"/></svg></button><button class="fav" id="mnext" aria-label="Nächster Titel"><svg viewBox="0 0 24 24"><path d="M6 5l10 7-10 7zM18 5v14"/></svg></button><div id="line"></div></div>
   <nav>
     <button data-view="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</button>
     <button data-view="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Suche</button>
@@ -194,11 +208,38 @@ function row(s, list) {
   return b;
 }
 const fill = (id, list) => $(id).replaceChildren(...list.map(s => row(s, list)));
+let src = 'mine', filter = 'top', ytQ = '', cache = {};
+const heading = t => { const h = document.createElement('p'); h.className = 'sec'; h.textContent = t; return h; };
 function search() {
-  const q = $('q').value.trim().toLowerCase();
-  fill('results', q ? songs.filter(s => (title(s) + ' ' + artist(s)).toLowerCase().includes(q)) : []);
-  if (q) $('results').append(...links.filter(l => (l.title + ' ' + l.artist + ' ' + l.platform).toLowerCase().includes(q)).map(linkRow));
-  if (q && !$('results').children.length) $('results').textContent = 'Keine passenden Songs.';
+  const q = $('q').value.trim();
+  $('qx').hidden = !q; $('shome').hidden = !!q; $('sres').hidden = !q; $('more').hidden = true; $('ytFoot').hidden = src !== 'yt';
+  document.querySelectorAll('[data-src]').forEach(x => x.classList.toggle('on', x.dataset.src === src));
+  document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x.dataset.f === filter));
+  if (q) src === 'yt' ? showYt(q) : showMine(q.toLowerCase());
+}
+function artistRow(name, art, run) {
+  const b = document.createElement('button'); b.className = 'row';
+  b.innerHTML = '<div class="art round"></div><div class="txt"><b></b><span>Künstler</span></div>';
+  b.querySelector('.art').style.backgroundImage = art; b.querySelector('b').textContent = name; b.onclick = run;
+  return b;
+}
+function best(name, sub, art, run) {
+  const b = document.createElement('div'); b.className = 'best'; b.setAttribute('role', 'button');
+  b.innerHTML = '<div class="art"></div><div class="txt"><b></b><span></span></div><span class="white">' + icon(false) + '</span>';
+  b.querySelector('.art').style.backgroundImage = art; b.querySelector('b').textContent = name; b.querySelector('.txt span').textContent = sub; b.onclick = run;
+  return [heading('Bestes Ergebnis'), b];
+}
+const put = parts => $('results').replaceChildren(...(parts.length ? parts : [heading('Nichts gefunden.')]));
+function showMine(q) {
+  const found = [...songs, ...links.map(wrap)].filter(s => (title(s) + ' ' + artist(s) + ' ' + groupKey.albums(s)).toLowerCase().includes(q));
+  const names = [...new Set(found.map(artist))].filter(n => n.toLowerCase().includes(q));
+  const people = names.map(n => artistRow(n, cover(found.find(s => artist(s) === n)), () => { $('q').value = n; filter = 'songs'; search(); }));
+  const rows = found.map(s => row(s, found.filter(x => !x.ext)));
+  if (filter === 'songs') return put(rows);
+  if (filter === 'artists') return put(people);
+  if (filter === 'lists') return put(lists.filter(l => l.name.toLowerCase().includes(q)).map(l => artistRow(l.name, l.fav ? heartArt : cover(inList(l)[0] || l), () => { document.querySelector('nav [data-view=library]').click(); $('library').hidden = true; $('playlist').hidden = false; opened = l; plSort = 'added'; $('plq').value = ''; renderPlaylist(); })));
+  const first = found[0];
+  put(first ? [...best(title(first), 'Song • ' + artist(first), cover(first), () => first.ext ? playExternal(first.ext) : (context = found.filter(x => !x.ext), select(first), makeQueue())), heading('Songs'), ...rows, ...(people.length ? [heading('Künstler'), ...people] : [])] : people);
 }
 function showRecent() {
   const played = recent.map(n => songs.find(s => s.name === n)).filter(Boolean);
@@ -359,7 +400,7 @@ $('files').onchange = async e => {
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  opened = null; ['home','search','library','playlist'].forEach(v => $(v).hidden = v !== b.dataset.view);
+  $('imp').hidden = true; opened = null; ['home','search','library','playlist'].forEach(v => $(v).hidden = v !== b.dataset.view);
   say(''); scrollTo(0, 0);
 });
 const toggle = () => audio.paused ? start() : audio.pause();
@@ -797,6 +838,7 @@ function embedFor(l) {
   let m;
   if (l.platform === 'Spotify' && (m = path.match(/\/(track|album|playlist|episode)\/(\w+)/))) return { src:`https://open.spotify.com/embed/${m[1]}/${m[2]}`, h:152, note:'Auf dem iPhone meist nur 30 Sekunden Vorschau' };
   if (l.platform.startsWith('YouTube')) {
+    if (u.searchParams.get('list') && !u.searchParams.get('v')) return { src:`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(u.searchParams.get('list'))}&playsinline=1`, h:200, note:'Stoppt, wenn du das iPhone sperrst' };
     const id = u.hostname === 'youtu.be' ? path.slice(1) : u.searchParams.get('v') || path.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1];
     return /^[\w-]{6,}$/.test(id) ? { src:`https://www.youtube.com/embed/${id}?playsinline=1`, h:200, note:'Stoppt, wenn du das iPhone sperrst' } : null;
   }
@@ -828,7 +870,11 @@ $('extClose').onclick = closeExternal;
 let ytApi, ytKey = '';
 try { ytKey = localStorage.getItem('ytKey') || ''; } catch (e) {}
 const loadYt = () => ytApi ||= new Promise(ok => { window.onYouTubeIframeAPIReady = ok; const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; document.head.append(t); });
-const keyForm = () => form('YouTube-Schlüssel (bleibt nur auf diesem iPhone)', [['AIza…', ytKey]], 'Speichern', key => {
+const keyForm = () => form('YouTube-Schlüssel (bleibt nur auf diesem iPhone)', [['AIza…', ytKey]], 'Speichern', raw => {
+  const key = raw.replace(/[\s"']/g, '');
+  if (key.startsWith('AQ.')) return say('Das ist ein Gemini-Schlüssel. YouTube braucht einen aus der Google Cloud Console, der mit AIza beginnt.');
+  if (key && !/^AIza[\w-]{35}$/.test(key)) return say('Das ist kein vollständiger Schlüssel. Er beginnt mit AIza und hat 39 Zeichen.');
+  cache = {}; ytQ = '';
   ytKey = key;
   try { localStorage.setItem('ytKey', key); } catch (e) {}
   say(key ? 'Schlüssel gespeichert.' : 'Schlüssel gelöscht.');
@@ -839,50 +885,165 @@ async function yt(path, params) {
   if (!r.ok) throw new Error(/quota|rateLimit/i.test(JSON.stringify(data)) ? 'Tageslimit für die Suche erreicht (etwa 100 am Tag). Morgen geht es wieder.'
     : /API key not valid|keyInvalid/i.test(JSON.stringify(data)) ? 'Der YouTube-Schlüssel ist ungültig.'
     : 'Google lehnt die Anfrage ab. Prüfe, ob die „YouTube Data API v3“ aktiviert und deine Adresse erlaubt ist.');
-  return data.items || [];
+  return data;
 }
 const decode = t => { const a = document.createElement('textarea'); a.innerHTML = t || ''; return a.value; };
 const length = iso => { const [, h, m, sec] = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || '') || []; return h || m || sec ? (h ? h + ':' + String(m || 0).padStart(2, '0') : +m || 0) + ':' + String(sec || 0).padStart(2, '0') : ''; };
 const ytId = l => l.platform.startsWith('YouTube') ? embedFor(l)?.src.match(/embed\/([\w-]+)/)?.[1] : null;
-function resultRow(x) {
-  const r = document.createElement('button'), have = () => links.some(l => ytId(l) === x.id);
-  r.className = 'row';
-  r.innerHTML = '<div class="art"></div><div class="txt"><b></b><span></span></div><span class="pill"></span>';
-  r.querySelector('.art').style.backgroundImage = `url(${JSON.stringify(x.art)})`;
+const art = u => `url(${JSON.stringify(u || '')})`;
+const asLink = x => ({ ...readLink('https://www.youtube.com/watch?v=' + x.id), title:x.title, artist:x.channel, art:x.art, duration:x.duration, source:'api', fetched:Date.now() });
+const saved = x => links.find(l => ytId(l) === x.id);
+async function keep(x) {
+  if (saved(x)) return saved(x);
+  const l = asLink(x);
+  try { l.id = await linkStore(st => st.add(l)); } catch (e) { say('Speichern ging nicht.'); return null; }
+  links.push(l); renderLinks(); render(); say('Zur Bibliothek hinzugefügt.'); return l;
+}
+function ytRow(x) {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = '<div class="art"></div><div class="txt"><b></b><span></span></div><button class="more" aria-label="Mehr">•••</button>';
+  r.querySelector('.art').style.backgroundImage = art(x.art);
   r.querySelector('b').textContent = x.title;
-  r.querySelector('.txt span').textContent = [x.channel, x.duration].filter(Boolean).join(' · ');
-  const mark = () => r.querySelector('.pill').textContent = have() ? '✓' : 'Hinzufügen';
-  mark();
-  r.onclick = async () => {
-    if (have()) return say('Ist schon in deiner Bibliothek.');
-    const link = { ...readLink('https://www.youtube.com/watch?v=' + x.id), title:x.title, artist:x.channel, art:x.art, duration:x.duration, source:'api', fetched:Date.now() };
-    try { link.id = await linkStore(st => st.add(link)); } catch (e) { return say('Speichern ging nicht.'); }
-    links.push(link); renderLinks(); render(); mark(); say('Zur Bibliothek hinzugefügt.');
-  };
+  r.querySelector('.txt span').textContent = (saved(x) ? '♥ ' : '') + [x.channel, x.duration].filter(Boolean).join(' · ');
+  r.onclick = () => playExternal(asLink(x));
+  const then = run => async () => { const l = await keep(x); if (l) run(l); };
+  r.querySelector('.more').onclick = e => { e.stopPropagation(); sheet(x.title, [['Abspielen', () => playExternal(asLink(x))], ['Zur Bibliothek hinzufügen', () => saved(x) ? say('Ist schon in deiner Bibliothek.') : keep(x)],
+    ...lists.filter(l => !l.fav).map(l => ['Zu „' + l.name + '“ hinzufügen', then(s => addTo(l, wrap(s)))]), ['Neue Playlist mit diesem Song', then(s => newList(wrap(s)))],
+    ['Infos anzeigen', () => sheet(x.title, [['Kanal: ' + x.channel, () => {}], ['Dauer: ' + (x.duration || 'unbekannt'), () => {}], ['Quelle: YouTube (nicht auf dem iPhone gespeichert)', () => {}]])]]); };
   return r;
 }
-async function ytSearch() {
-  const q = $('q').value.trim();
-  if (!ytKey) return keyForm();
-  if (!q) return say('Gib zuerst einen Suchbegriff ein.');
-  $('ytResults').textContent = 'Suche auf YouTube…';
-  try {
-    const found = await yt('search', { part:'snippet', type:'video', videoEmbeddable:'true', maxResults:15, q });
-    const details = found.length ? await yt('videos', { part:'contentDetails', id:found.map(i => i.id.videoId).join() }) : [];
-    const head = document.createElement('p'); head.className = 'sec'; head.textContent = found.length ? 'Ergebnisse von YouTube' : 'Nichts gefunden.';
-    $('ytResults').replaceChildren(head, ...found.map(i => resultRow({ id:i.id.videoId, title:decode(i.snippet.title), channel:decode(i.snippet.channelTitle),
-      art:i.snippet.thumbnails.medium.url, duration:length(details.find(d => d.id === i.id.videoId)?.contentDetails.duration) })));
-  } catch (e) { $('ytResults').textContent = e instanceof TypeError ? 'Keine Verbindung zu YouTube.' : e.message; }
+const KIND = { top:'video', songs:'video', lists:'playlist', artists:'channel' };
+async function load(type, more) {
+  const id = type + '|' + ytQ, old = cache[id];
+  const res = await yt('search', { part:'snippet', type, maxResults:20, q:ytQ, ...(type === 'video' && { videoEmbeddable:'true' }), ...(more && { pageToken:old.next }) });
+  const items = res.items.map(i => ({ id:i.id.videoId || i.id.playlistId || i.id.channelId, title:decode(i.snippet.title), channel:decode(i.snippet.channelTitle), art:i.snippet.thumbnails.medium?.url }));
+  if (type === 'video' && items.length) {
+    const d = (await yt('videos', { part:'contentDetails', id:items.map(i => i.id).join() })).items;
+    items.forEach(x => x.duration = length(d.find(v => v.id === x.id)?.contentDetails.duration));
+  }
+  cache[id] = { items:more ? [...old.items, ...items] : items, next:res.nextPageToken };
 }
-$('ytGo').onclick = ytSearch;
-$('q').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); ytSearch(); } };
+async function showYt(q) {
+  if (q !== ytQ) { const b = document.createElement('button'); b.className = 'pill'; b.textContent = 'Auf YouTube suchen'; b.onclick = submit; return $('results').replaceChildren(b); }
+  const type = KIND[filter], id = type + '|' + q, shown = filter;
+  if (!cache[id]) {
+    $('results').replaceChildren(heading('Suche auf YouTube…'));
+    try { await load(type); } catch (e) { return $('results').replaceChildren(heading(e instanceof TypeError ? 'Keine Verbindung zu YouTube.' : e.message)); }
+    if (shown !== filter || ytQ !== q || src !== 'yt') return;
+  }
+  const { items, next } = cache[id];
+  const people = names => names.map(x => artistRow(x.title, art(x.art), () => { $('q').value = x.title; filter = 'songs'; submit(); }));
+  if (filter === 'artists') put(people(items));
+  else if (filter === 'lists') put(items.map(x => {
+    const r = artistRow(x.title, art(x.art), () => { openImport(PROVS[1]); preview(PROVS[1], 'https://www.youtube.com/playlist?list=' + x.id); });
+    r.querySelector('.art').classList.remove('round'); r.querySelector('.txt span').textContent = x.channel;
+    const go = document.createElement('span'); go.className = 'white'; go.innerHTML = icon(false);
+    go.onclick = e => { e.stopPropagation(); playExternal({ url:'https://www.youtube.com/playlist?list=' + x.id, title:x.title, platform:'YouTube' }); };
+    r.append(go); return r;
+  }));
+  else if (filter === 'top' && items[0]) put([...best(items[0].title, 'Video • ' + items[0].channel, art(items[0].art), () => playExternal(asLink(items[0]))), heading('Songs von YouTube'), ...items.slice(1).map(ytRow)]);
+  else put(items.map(ytRow));
+  $('more').hidden = !next;
+  $('more').onclick = async () => { try { await load(type, true); search(); } catch (e) { say(e.message); } };
+}
+function submit() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  if (src === 'yt') { if (!ytKey) return keyForm(); if (q !== ytQ) cache = {}; ytQ = q; }
+  search();
+}
+$('q').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); submit(); } };
+$('qx').onclick = () => { $('q').value = ''; search(); };
+document.querySelectorAll('[data-src]').forEach(x => x.onclick = () => { src = x.dataset.src; search(); if (src === 'yt' && !ytKey) keyForm(); });
+document.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { filter = x.dataset.f; search(); });
 $('ytKeyBtn').onclick = keyForm;
+['Pop','Hörbücher','Hip-Hop','Rock','Tanz','R&B','Alternative','Elektronik','Folk','Reggae','Jazz','Country'].forEach((name, i) => {
+  const b = document.createElement('button'); b.className = 'tile';
+  b.style.background = `linear-gradient(150deg, hsl(${i * 47 % 360} 70% 45%), hsl(${(i * 47 + 60) % 360} 60% 14%))`;
+  b.innerHTML = '<span>♫</span><span></span>'; b.lastChild.textContent = name;
+  b.onclick = () => { $('q').value = name; filter = 'songs'; if (ytKey) src = 'yt'; submit(); };
+  $('cats').append(b);
+});
+// playlist import: only services this app can really read
+const PROVS = [
+  { name:'Spotify', c:'#1db954', no:'Spotify lässt diese App keine Playlists auslesen. Dafür wären Premium und ein Entwicklerzugang mit Anmeldung nötig.' },
+  { name:'YouTube', c:'#e5322d', ph:'https://youtube.com/playlist?list=…' },
+  { name:'Musi', c:'#ff8a1f', no:'Für Musi ist in dieser App keine Schnittstelle eingebaut.' },
+  { name:'Deezer', c:'#a238ff', ph:'https://www.deezer.com/playlist/…' },
+  { name:'Demus', c:'#d9661f', no:'Für Demus ist in dieser App keine Schnittstelle eingebaut.' },
+  { name:'Youtify', c:'#8b8b95', no:'Für Youtify ist in dieser App keine Schnittstelle eingebaut.' }
+];
+function openImport(p) {
+  const box = $('imp'); box.hidden = false; box.scrollTop = 0; box.style.setProperty('--c', p.c);
+  box.innerHTML = `<button class="add" id="impBack" aria-label="Zurück">‹</button><h2>Von ${p.name} importieren</h2><div class="prov">♫<br>${p.name}</div>` + (p.no
+    ? `<p>${p.no}</p><ol><li>Öffne die Playlist in ${p.name}.</li><li>Kopiere den Link eines Songs.</li><li>Speichere ihn bei uns unter „Links“.</li></ol><button class="cta" id="impGo">Link speichern</button>`
+    : `<p>Füge den Link einer öffentlichen ${p.name}-Playlist ein.</p><input id="impUrl" type="url" placeholder="${p.ph}"><button class="cta" id="impGo">Vorschau</button>`) + '<div id="impOut"></div>';
+  $('impBack').onclick = () => box.hidden = true;
+  $('impGo').onclick = () => p.no ? (box.hidden = true, $('newLink').onclick()) : preview(p, $('impUrl').value.trim());
+}
+PROVS.forEach(p => {
+  const b = document.createElement('button'); b.className = 'prov'; b.style.setProperty('--c', p.c);
+  b.innerHTML = `<span>♫</span><span>Playlist hinzufügen von ${p.name}</span>`; b.onclick = () => openImport(p); $('provs').append(b);
+});
+function jsonp(url) {
+  return new Promise((ok, no) => {
+    const name = 'dz' + Date.now(), t = document.createElement('script'), done = () => { clearTimeout(wait); delete window[name]; t.remove(); };
+    const wait = setTimeout(() => { done(); no(new TypeError()); }, 8000);
+    window[name] = d => { done(); ok(d); }; t.onerror = () => { done(); no(new TypeError()); };
+    t.src = url + '&callback=' + name; document.head.append(t);
+  });
+}
+async function readPlaylist(p, url) {
+  let u; try { u = new URL(url); } catch (e) { throw new Error('Das ist kein gültiger Link.'); }
+  if (p.name === 'Deezer') {
+    const id = /(^|\.)deezer\.com$/.test(u.hostname) && u.pathname.match(/playlist\/(\d+)/)?.[1];
+    if (!id) throw new Error('Das ist kein Deezer-Playlist-Link (Kurzlinks gehen nicht).');
+    const d = await jsonp('https://api.deezer.com/playlist/' + id + '?output=jsonp');
+    if (d.error) throw new Error('Diese Playlist ist privat oder gelöscht.');
+    return { name:d.title, art:d.picture_medium, skipped:d.nb_tracks - d.tracks.data.length, tracks:d.tracks.data.map(t => ({ ...readLink(t.link), title:t.title, artist:t.artist.name, art:t.album.cover_medium })) };
+  }
+  const list = /(^|\.)youtube\.com$/.test(u.hostname) && u.searchParams.get('list');
+  if (!list) throw new Error('Das ist kein YouTube-Playlist-Link.');
+  if (!ytKey) throw new Error('Dafür fehlt noch der YouTube-Schlüssel (Suche → YouTube).');
+  const head = (await yt('playlists', { part:'snippet', id:list })).items[0];
+  if (!head) throw new Error('Diese Playlist ist privat oder gelöscht.');
+  let token = '', items = [];
+  for (let i = 0; i < 10 && token !== undefined; i++) { const r = await yt('playlistItems', { part:'snippet', maxResults:50, playlistId:list, ...(token && { pageToken:token }) }); items.push(...r.items); token = r.nextPageToken; }
+  const good = items.filter(i => i.snippet.thumbnails?.medium);
+  return { name:decode(head.snippet.title), art:head.snippet.thumbnails.medium?.url, skipped:items.length - good.length,
+    tracks:good.map(i => ({ ...asLink({ id:i.snippet.resourceId.videoId, title:decode(i.snippet.title), channel:decode(i.snippet.videoOwnerChannelTitle), art:i.snippet.thumbnails.medium.url }) })) };
+}
+async function preview(p, url) {
+  const out = $('impOut'); out.textContent = 'Lädt…';
+  let found;
+  try { found = await readPlaylist(p, url); } catch (e) { return out.textContent = e instanceof TypeError ? 'Keine Verbindung. Versuche es noch einmal.' : e.message; }
+  out.innerHTML = '<div class="best"><div class="art"></div><div class="txt"><b></b><span></span></div></div><button class="cta">Importieren</button>';
+  out.querySelector('.art').style.backgroundImage = art(found.art); out.querySelector('b').textContent = found.name;
+  out.querySelector('span').textContent = many(found.tracks.length) + (found.skipped > 0 ? ', ' + found.skipped + ' nicht verfügbar' : '');
+  found.tracks.forEach(t => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<div class="art"></div><div class="txt"><b></b><span></span></div>';
+    r.querySelector('.art').style.backgroundImage = art(t.art); r.querySelector('b').textContent = t.title; r.querySelector('span').textContent = t.artist; out.append(r); });
+  out.querySelector('.cta').onclick = async e => {
+    e.target.disabled = true;
+    const seen = new Set(links.map(l => l.key)), fresh = found.tracks.filter(t => !seen.has(t.key) && seen.add(t.key));
+    const entries = found.tracks.map(t => ({ link:t.key, name:t.title }));
+    try {
+      if (fresh.length) await linkStore(st => fresh.map(l => { const r = st.add(l); r.onsuccess = () => l.id = r.result; return r; }).pop());
+      links.push(...fresh);
+      if (lists.some(l => l.name === found.name && l.entries.length === entries.length)) say('Diese Playlist hast du schon.');
+      else { const l = { name:found.name, entries }; l.id = await store(st => st.add(l)); lists.push(l); say('Playlist importiert.'); }
+    } catch (err) { e.target.disabled = false; return say('Speichern ging nicht.'); }
+    renderLinks(); render(); $('imp').hidden = true;
+  };
+}
+$('mnext').onclick = e => { e.stopPropagation(); step(1); };
+$('mcast').hidden = !audio.webkitShowPlaybackTargetPicker;
+$('mcast').onclick = e => { e.stopPropagation(); audio.webkitShowPlaybackTargetPicker(); };
 // YouTube's rules: stored video details must be refreshed (or dropped) after 30 days; the entry itself stays
 async function refreshYt() {
   const old = links.filter(l => l.source === 'api' && Date.now() - l.fetched > 29 * 864e5).slice(0, 50);
   if (!old.length || !ytKey) return;
   try {
-    const items = await yt('videos', { part:'snippet,contentDetails', id:old.map(ytId).join() });
+    const { items } = await yt('videos', { part:'snippet,contentDetails', id:old.map(ytId).join() });
     for (const l of old) {
       const v = items.find(i => i.id === ytId(l));
       Object.assign(l, v ? { unavailable:false, art:v.snippet.thumbnails.medium.url, duration:length(v.contentDetails.duration), ...(!l.edited && { title:v.snippet.title, artist:v.snippet.channelTitle }) } : { unavailable:true, art:'' }, { fetched:Date.now() });
